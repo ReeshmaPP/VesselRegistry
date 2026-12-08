@@ -545,7 +545,7 @@ Console.WriteLine(
     $"{(isDryDockReportValid ? "PASSED" : "FAILED")}");
 
 await DryDockReportTests.RunAsync();
-
+await CustomExceptionTests.RunAsync();
 
 
 

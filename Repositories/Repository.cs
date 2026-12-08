@@ -1,5 +1,6 @@
 
 using VesselRegistry.Interfaces;
+using VesselRegistry.Exceptions;
 
 namespace VesselRegistry.Repositories;
 
@@ -16,18 +17,19 @@ public class Repository<T> : IRepository<T>
 
     public Task<T?> GetByIdAsync(int id)
     {
-        T? entity = _items.FirstOrDefault(
+        var entity = _items.FirstOrDefault(
             x => x.Id == id);
 
-        return Task.FromResult(entity); //Used when a result is already available and needs to be returned as a task.
+        return Task.FromResult(entity);
     }
 
     public Task AddAsync(T entity)
     {
         if (_items.Any(x => x.Id == entity.Id))
         {
-            throw new ArgumentException(
-                $"Entity with ID {entity.Id} already exists.");
+            throw new DuplicateEntityException(
+                $"{typeof(T).Name} with ID " +
+                $"{entity.Id} already exists.");
         }
 
         _items.Add(entity);
@@ -42,24 +44,26 @@ public class Repository<T> : IRepository<T>
 
         if (index == -1)
         {
-            throw new KeyNotFoundException(
-                $"Entity with ID {entity.Id} not found.");
+            throw new EntityNotFoundException(
+                $"{typeof(T).Name} with ID " +
+                $"{entity.Id} was not found.");
         }
 
         _items[index] = entity;
 
-        return Task.CompletedTask; //Used when a method completes successfully without returning a value.
+        return Task.CompletedTask;
     }
 
     public Task DeleteAsync(int id)
     {
-        T? entity = _items.FirstOrDefault(
+        var entity = _items.FirstOrDefault(
             x => x.Id == id);
 
         if (entity == null)
         {
-            throw new KeyNotFoundException(
-                $"Entity with ID {id} not found.");
+            throw new EntityNotFoundException(
+                $"{typeof(T).Name} with ID " +
+                $"{id} was not found.");
         }
 
         _items.Remove(entity);

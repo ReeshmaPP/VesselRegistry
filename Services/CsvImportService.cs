@@ -1,7 +1,7 @@
-
 using System.Globalization;
 using VesselRegistry.Interfaces;
 using VesselRegistry.Models;
+using VesselRegistry.Exceptions;
 
 namespace VesselRegistry.Services;
 
@@ -29,7 +29,7 @@ public class CsvImportService
     {
         if (!int.TryParse(value, out int result) || result <= 0)
         {
-            throw new ArgumentException(
+            throw new CsvValidationException(
                 $"Invalid {fieldName}: {value}");
         }
 
@@ -37,7 +37,7 @@ public class CsvImportService
     }
 
     private static int? ParseNullableId(
-    string value, string fieldName)
+        string value, string fieldName)
     {
         if (string.IsNullOrWhiteSpace(value))
         {
@@ -53,7 +53,7 @@ public class CsvImportService
     {
         if (string.IsNullOrWhiteSpace(value))
         {
-            throw new ArgumentException(
+            throw new CsvValidationException(
                 $"{fieldName} is required.");
         }
 
@@ -71,7 +71,7 @@ public class CsvImportService
             DateTimeStyles.None,
             out DateTime result))
         {
-            throw new ArgumentException(
+            throw new CsvValidationException(
                 $"Invalid {fieldName}: {value}");
         }
 
@@ -101,7 +101,7 @@ public class CsvImportService
             CultureInfo.InvariantCulture,
             out decimal result) || result < 0)
         {
-            throw new ArgumentException(
+            throw new CsvValidationException(
                 $"Invalid {fieldName}: {value}");
         }
 
@@ -164,7 +164,7 @@ public class CsvImportService
                 // 1. Validate column count
                 if (columns.Length != 8)
                 {
-                    throw new ArgumentException(
+                    throw new CsvValidationException(
                         "Invalid vessel column count.");
                 }
 
@@ -178,7 +178,7 @@ public class CsvImportService
 
                 if (!IsValidImoNumber(imoNumber))
                 {
-                    throw new ArgumentException(
+                    throw new CsvValidationException(
                         $"Invalid IMO number: {imoNumber}");
                 }
 
@@ -200,7 +200,7 @@ public class CsvImportService
                 // 3. Validate business rules
                 if (buildDate > DateTime.Today)
                 {
-                    throw new ArgumentException(
+                    throw new CsvValidationException(
                         "Build date cannot be in the future.");
                 }
 
@@ -208,13 +208,13 @@ public class CsvImportService
                     (lastDryDockDate.Value < buildDate ||
                      lastDryDockDate.Value > DateTime.Today))
                 {
-                    throw new ArgumentException(
+                    throw new CsvValidationException(
                         "Invalid last dry dock date.");
                 }
 
                 if (capacity <= 0)
                 {
-                    throw new ArgumentException(
+                    throw new CsvValidationException(
                         "Vessel capacity must be greater than zero.");
                 }
 
@@ -233,7 +233,7 @@ public class CsvImportService
                         DeadweightTonnage = capacity
                     },
 
-                    _ => throw new ArgumentException(
+                    _ => throw new CsvValidationException(
                         $"Invalid vessel type: {vesselType}")
                 };
 
@@ -251,7 +251,7 @@ public class CsvImportService
                 if (existingVessels.Any(
                     x => x.ImoNumber == imoNumber))
                 {
-                    throw new ArgumentException(
+                    throw new DuplicateEntityException(
                         $"Duplicate IMO number: {imoNumber}");
                 }
 
@@ -260,7 +260,8 @@ public class CsvImportService
 
                 importedCount++;
             }
-            catch (ArgumentException ex)
+            catch (Exception ex) when (
+                ex is ArgumentException or EntityNotFoundException)
             {
                 rejectedCount++;
 
@@ -288,7 +289,7 @@ public class CsvImportService
                 // Validate column count
                 if (columns.Length != 6)
                 {
-                    throw new ArgumentException(
+                    throw new CsvValidationException(
                         "Invalid equipment column count.");
                 }
 
@@ -316,7 +317,7 @@ public class CsvImportService
 
                 if (vessel == null)
                 {
-                    throw new ArgumentException(
+                    throw new EntityNotFoundException(
                         $"Vessel with ID {vesselId} does not exist.");
                 }
 
@@ -324,7 +325,7 @@ public class CsvImportService
                 if (installationDate < vessel.BuildDate ||
                     installationDate > DateTime.Today)
                 {
-                    throw new ArgumentException(
+                    throw new CsvValidationException(
                         "Invalid equipment installation date.");
                 }
 
@@ -337,7 +338,7 @@ public class CsvImportService
                         serialNumber,
                         StringComparison.OrdinalIgnoreCase)))
                 {
-                    throw new ArgumentException(
+                    throw new DuplicateEntityException(
                         $"Duplicate serial number: {serialNumber}");
                 }
 
@@ -360,7 +361,8 @@ public class CsvImportService
 
                 importedCount++;
             }
-            catch (ArgumentException ex)
+            catch (Exception ex) when (
+                ex is ArgumentException or EntityNotFoundException)
             {
                 rejectedCount++;
 
@@ -389,7 +391,7 @@ public class CsvImportService
                 // Validate column count
                 if (columns.Length != 8)
                 {
-                    throw new ArgumentException(
+                    throw new CsvValidationException(
                         "Invalid maintenance job column count.");
                 }
 
@@ -423,7 +425,7 @@ public class CsvImportService
                     status != "Completed" &&
                     status != "InProgress")
                 {
-                    throw new ArgumentException(
+                    throw new CsvValidationException(
                         $"Invalid maintenance status: {status}");
                 }
 
@@ -431,21 +433,21 @@ public class CsvImportService
                 if (status == "Completed" &&
                     !completedDate.HasValue)
                 {
-                    throw new ArgumentException(
+                    throw new CsvValidationException(
                         "Completed jobs require a completion date.");
                 }
 
                 if (status != "Completed" &&
                     completedDate.HasValue)
                 {
-                    throw new ArgumentException(
+                    throw new CsvValidationException(
                         "Incomplete jobs cannot have a completion date.");
                 }
 
                 if (completedDate.HasValue &&
                     completedDate.Value > DateTime.Today)
                 {
-                    throw new ArgumentException(
+                    throw new CsvValidationException(
                         "Completion date cannot be in the future.");
                 }
 
@@ -455,7 +457,7 @@ public class CsvImportService
 
                 if (vessel == null)
                 {
-                    throw new ArgumentException(
+                    throw new EntityNotFoundException(
                         $"Vessel with ID {vesselId} does not exist.");
                 }
 
@@ -468,13 +470,13 @@ public class CsvImportService
 
                     if (equipment == null)
                     {
-                        throw new ArgumentException(
+                        throw new EntityNotFoundException(
                             $"Equipment ID {equipmentId} does not exist.");
                     }
 
                     if (equipment.VesselId != vesselId)
                     {
-                        throw new ArgumentException(
+                        throw new CsvValidationException(
                             "Equipment does not belong to the specified vessel.");
                     }
                 }
@@ -501,7 +503,8 @@ public class CsvImportService
 
                 importedCount++;
             }
-            catch (ArgumentException ex)
+            catch (Exception ex) when (
+                ex is ArgumentException or EntityNotFoundException)
             {
                 rejectedCount++;
 
