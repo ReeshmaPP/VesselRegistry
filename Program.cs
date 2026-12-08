@@ -544,8 +544,89 @@ Console.WriteLine(
     $"Report verification: " +
     $"{(isDryDockReportValid ? "PASSED" : "FAILED")}");
 
+// Step 10 - Export all reports
+
+Console.WriteLine("\nExporting Reports");
+Console.WriteLine("-----------------");
+
+string exportDirectory = Path.Combine(
+    Directory.GetCurrentDirectory(),
+    "Exports");
+
+Directory.CreateDirectory(exportDirectory);
+
+ReportExportService exportService =
+    new ReportExportService();
+
+// Report 1 - Overdue maintenance jobs
+
+await exportService.ExportJsonAsync(
+    overdueJobs,
+    Path.Combine(
+        exportDirectory,
+        "overdue_jobs.json"));
+
+await exportService.ExportCsvAsync(
+    overdueJobs,
+    Path.Combine(
+        exportDirectory,
+        "overdue_jobs.csv"));
+
+// Report 2 - Maintenance cost
+
+await exportService.ExportJsonAsync(
+    maintenanceCostReports,
+    Path.Combine(
+        exportDirectory,
+        "maintenance_cost.json"));
+
+await exportService.ExportCsvAsync(
+    maintenanceCostReports,
+    Path.Combine(
+        exportDirectory,
+        "maintenance_cost.csv"));
+
+// Report 3 - Costliest equipment
+
+await exportService.ExportJsonAsync(
+    costliestEquipmentReports,
+    Path.Combine(
+        exportDirectory,
+        "costliest_equipment.json"));
+
+await exportService.ExportCsvAsync(
+    costliestEquipmentReports,
+    Path.Combine(
+        exportDirectory,
+        "costliest_equipment.csv"));
+
+// Report 4 - Dry-dock report
+
+await exportService.ExportJsonAsync(
+    dryDockReports,
+    Path.Combine(
+        exportDirectory,
+        "dry_dock_report.json"));
+
+await exportService.ExportCsvAsync(
+    dryDockReports,
+    Path.Combine(
+        exportDirectory,
+        "dry_dock_report.csv"));
+
+Console.WriteLine(
+    "\nAll reports exported successfully.");
+
+Console.WriteLine(
+    $"Export directory: {exportDirectory}");
+
+
+
 await DryDockReportTests.RunAsync();
 await CustomExceptionTests.RunAsync();
+await ReportExportTests.RunAsync();
+
+
 
 
 

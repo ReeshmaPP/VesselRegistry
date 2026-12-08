@@ -497,3 +497,6 @@ logs/
 
 # Generated report output
 /Reports/Output/
+
+# Generated report exports
+Exports/
